@@ -1,0 +1,152 @@
+#!/bin/sh
+
+#                THE STRONGEST PUBLIC LICENSE
+#                  Draft 1, November 2010
+#
+# Everyone is permitted to copy and distribute verbatim or modified
+# copies of this license document, and changing it is allowed as long
+# as the name is changed.
+#
+#                  THE STRONGEST PUBLIC LICENSE
+#   TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+#
+#  ⑨. This license document permits you to DO WHAT THE FUCK YOU WANT TO
+#      as long as you APPRECIATE CIRNO AS THE STRONGEST IN GENSOKYO.
+#
+# This program is distributed in the hope that it will be THE STRONGEST,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# USEFULNESS or FITNESS FOR A PARTICULAR PURPOSE.
+
+MAIN_JAVA=$(cat << EOF
+package com.company;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, world!");
+    }
+}
+EOF
+)
+
+MANIFEST_MF=$(cat << EOF
+Manifest-Version: 1.0
+Main-Class: com.company.Main
+EOF
+)
+
+get_files_to_build() {
+	local files_to_build=""
+	
+	for source_file in $(find src -iname "*.java" -type f); do
+		# find the directory in `out` for the package the source file is in
+		# expample:  if src/Main.java is in package com.company
+		#            then `package_dir` is com/company
+		local package_dir=$(grep "^package " $source_file \
+			| sed -E 's/^package (.+);/\1/;s/\./\//g;q')
+
+		# find corresponding class file for source file
+		local class_file="out/$package_dir/$(echo $source_file \
+			| sed -E 's|^.*\/(.*).java$|\1.class|')"
+
+		if [ ! -f "$class_file" ] || \
+			[ "$source_file" -nt "$class_file" ]
+		then
+			files_to_build=$(echo $source_file $files_to_build)
+		fi
+	done
+	echo $files_to_build
+}
+
+run_command() {
+	case $1 in
+		b|build)
+			local files_to_build=$(get_files_to_build)
+			if [ ! -z "$files_to_build" ]; then
+				echo "building $files_to_build"
+				javac $files_to_build -d out --class-path out
+				if [ "$?" -ne 0 ]; then
+					exit 1
+				fi
+			fi
+			;;
+
+		r|run)
+			cd out
+
+			# convert a path to a class file to a java class annotation
+			# eg. ./foo/bar/Baz.class -> foo.bar.Baz
+			local entry_point=$(find . -name "Main.class" -type f \
+				| sed -e 's/^\.\///' -e 's/\//./g' -e 's/\.class//')
+			java $entry_point
+
+			cd ..
+			;;
+
+		br)
+			run_command build
+			echo # echoes a newline to separete build messages from program output
+			run_command run
+			;;
+			
+		j|jar)
+			run_command build
+
+			if [ -f "bin.jar" ]; then
+				local files_to_update=""
+				for file in $(jar -tf bin.jar | grep ".class"); do
+					if [ "out/$file" -nt "bin.jar" ]; then
+						files_to_update=$(echo "out/$file $files_to_update")
+					fi
+				done
+				if [ ! -z "$files_to_update" ]; then
+					echo "updating $files_to_update"
+					jar uf bin.jar -C out "$(echo $files_to_update | sed 's/^out\///')"
+				fi
+			else
+				jar cfm bin.jar manifest.mf -C out .
+			fi
+			;;
+
+		clean)
+			if [ ! -z "$(ls -A out)" ]; then
+				rm -r out/*
+			fi
+			if [ -f "bin.jar" ]; then
+				rm bin.jar
+			fi
+			;;
+
+		init)
+			if [ ! -d "src" ]; then
+				mkdir src
+				echo "$MAIN_JAVA" > src/Main.java
+			fi
+			if [ ! -d "out" ]; then
+				mkdir out
+			fi
+			if [ ! -f "manifest.mf" ];then
+			echo "$MANIFEST_MF" > manifest.mf
+			fi
+			;;
+		make)
+			local dir="$2"
+			if [ -n $dir ] && [ ! -e $dir ]; then
+				mkdir $dir
+				cd $dir
+				run_command init
+				cd ..
+			fi
+			;;
+			
+		*)
+			echo "usage: (b)uild - compile source files"
+			echo "       (r)un   - run the program"
+			echo "       (j)ar   - build a JAR"
+			echo "       clean   - delete out/* and bin.jar"
+			echo "       init    - create a new project"
+			exit 1
+			;;
+	esac
+}
+
+run_command $*
