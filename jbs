@@ -19,9 +19,10 @@
 
 MAIN_CLASS="Main"
 JAR_NAME="out.jar"
+MAIN_PACKAGE="com.company"
 
 MAIN_JAVA=$(cat << EOF
-package com.company;
+package $MAIN_PACKAGE;
 
 public class $MAIN_CLASS {
     public static void main(String[] args) {
@@ -33,7 +34,7 @@ EOF
 
 MANIFEST_MF=$(cat << EOF
 Manifest-Version: 1.0
-Main-Class: com.company.$MAIN_CLASS
+Main-Class: $MAIN_PACKAGE.$MAIN_CLASS
 EOF
 )
 
@@ -49,7 +50,7 @@ get_source_files() {
 
 		# find corresponding class file for source file
 		local class_file="out/$package_dir/$(echo $source_file \
-			| sed -E 's|^.*\/(.*).java$|\1.class|')"
+			| sed -E 's/^.*\/(.*).java$/\1.class/')"
 
 		if [ ! -f "$class_file" ] || \
 			[ "$source_file" -nt "$class_file" ]
