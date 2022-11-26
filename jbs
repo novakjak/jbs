@@ -34,7 +34,7 @@ Main-Class: com.company.Main
 EOF
 )
 
-get_files_to_build() {
+get_source_files() {
 	local files_to_build=""
 	
 	for source_file in $(find src -iname "*.java" -type f); do
@@ -60,10 +60,10 @@ get_files_to_build() {
 run_command() {
 	case $1 in
 		b|build)
-			local files_to_build=$(get_files_to_build)
+			local files_to_build=$(get_source_files)
 			if [ ! -z "$files_to_build" ]; then
 				echo "building $files_to_build"
-				javac $files_to_build -d out --class-path out
+				javac "$files_to_build" -d out --class-path out
 				if [ "$?" -ne 0 ]; then
 					exit 1
 				fi
@@ -77,7 +77,7 @@ run_command() {
 			# eg. ./foo/bar/Baz.class -> foo.bar.Baz
 			local entry_point=$(find . -name "Main.class" -type f \
 				| sed -e 's/^\.\///' -e 's/\//./g' -e 's/\.class//')
-			java $entry_point
+			java "$entry_point"
 
 			cd ..
 			;;
@@ -125,25 +125,27 @@ run_command() {
 				mkdir out
 			fi
 			if [ ! -f "manifest.mf" ];then
-			echo "$MANIFEST_MF" > manifest.mf
+				echo "$MANIFEST_MF" > manifest.mf
 			fi
 			;;
+
 		make)
 			local dir="$2"
-			if [ -n $dir ] && [ ! -e $dir ]; then
-				mkdir $dir
-				cd $dir
+			if [ -n "$dir" ] && [ ! -e "$dir" ]; then
+				mkdir "$dir"
+				cd "$dir"
 				run_command init
 				cd ..
 			fi
 			;;
 			
 		*)
-			echo "usage: (b)uild - compile source files"
+			echo "usage: (b)uild - compile source files" 
 			echo "       (r)un   - run the program"
-			echo "       (j)ar   - build a JAR"
+			echo "       (j)ar   - build a JAR" 
 			echo "       clean   - delete out/* and bin.jar"
 			echo "       init    - create a new project"
+			echo "       make    - create a new project in a new dir"
 			exit 1
 			;;
 	esac
