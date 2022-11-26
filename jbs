@@ -17,10 +17,13 @@
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # USEFULNESS or FITNESS FOR A PARTICULAR PURPOSE.
 
+MAIN_CLASS="Main"
+JAR_NAME="out.jar"
+
 MAIN_JAVA=$(cat << EOF
 package com.company;
 
-public class Main {
+public class $MAIN_CLASS {
     public static void main(String[] args) {
         System.out.println("Hello, world!");
     }
@@ -30,7 +33,7 @@ EOF
 
 MANIFEST_MF=$(cat << EOF
 Manifest-Version: 1.0
-Main-Class: com.company.Main
+Main-Class: com.company.$MAIN_CLASS
 EOF
 )
 
@@ -41,7 +44,7 @@ get_source_files() {
 		# find the directory in `out` for the package the source file is in
 		# expample:  if src/Main.java is in package com.company
 		#            then `package_dir` is com/company
-		local package_dir=$(grep "^package " $source_file \
+		local package_dir=$(grep "^package " "$source_file" \
 			| sed -E 's/^package (.+);/\1/;s/\./\//g;q')
 
 		# find corresponding class file for source file
@@ -75,7 +78,7 @@ run_command() {
 
 			# convert a path to a class file to a java class annotation
 			# eg. ./foo/bar/Baz.class -> foo.bar.Baz
-			local entry_point=$(find . -name "Main.class" -type f \
+			local entry_point=$(find . -name "$MAIN_CLASS.class" -type f \
 				| sed -e 's/^\.\///' -e 's/\//./g' -e 's/\.class//')
 			java "$entry_point"
 
@@ -91,19 +94,19 @@ run_command() {
 		j|jar)
 			run_command build
 
-			if [ -f "bin.jar" ]; then
+			if [ -f "$JAR_NAME" ]; then
 				local files_to_update=""
-				for file in $(jar -tf bin.jar | grep ".class"); do
-					if [ "out/$file" -nt "bin.jar" ]; then
+				for file in $(jar -tf "$JAR_NAME" | grep ".class"); do
+					if [ "out/$file" -nt "$JAR_NAME" ]; then
 						files_to_update=$(echo "out/$file $files_to_update")
 					fi
 				done
 				if [ ! -z "$files_to_update" ]; then
 					echo "updating $files_to_update"
-					jar uf bin.jar -C out "$(echo $files_to_update | sed 's/^out\///')"
+					jar uf "$JAR_NAME" -C out "$(echo $files_to_update | sed 's/^out\///')"
 				fi
 			else
-				jar cfm bin.jar manifest.mf -C out .
+				jar cfm "$JAR_NAME" manifest.mf -C out .
 			fi
 			;;
 
@@ -111,8 +114,8 @@ run_command() {
 			if [ ! -z "$(ls -A out)" ]; then
 				rm -r out/*
 			fi
-			if [ -f "bin.jar" ]; then
-				rm bin.jar
+			if [ -f "$JAR_NAME" ]; then
+				rm "$JAR_NAME"
 			fi
 			;;
 
@@ -142,8 +145,8 @@ run_command() {
 		*)
 			echo "usage: (b)uild - compile source files" 
 			echo "       (r)un   - run the program"
-			echo "       (j)ar   - build a JAR" 
-			echo "       clean   - delete out/* and bin.jar"
+			echo "       (j)ar   - build a JAR file" 
+			echo "       clean   - delete out/* and $JAR_NAME"
 			echo "       init    - create a new project"
 			echo "       make    - create a new project in a new dir"
 			exit 1
