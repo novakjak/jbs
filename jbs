@@ -147,7 +147,7 @@ run_command() {
 			echo "       (r)un   - run the program"
 			echo "       (j)ar   - build a JAR file" 
 			echo "       clean   - delete out/* and $JAR_NAME"
-			echo "       init    - create a new project"
+			echo "       init    - create a new project in current dir"
 			echo "       new     - create a new project in a new dir"
 			exit 1
 			;;
