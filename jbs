@@ -51,8 +51,8 @@ get_source_files() {
 		local class_file="out/$package_dir/$(echo $source_file \
 			| sed -E 's/^.*\/(.*).java$/\1.class/')"
 
-		if [ ! -f "$class_file" ] || \
-			[ "$source_file" -nt "$class_file" ]
+		if [ ! -f "$class_file" ] \
+		   || [ "$source_file" -nt "$class_file" ]
 		then
 			files_to_build="$(echo $source_file $files_to_build)"
 		fi
