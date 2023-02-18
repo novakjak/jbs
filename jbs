@@ -75,14 +75,14 @@ run_command() {
 			;;
 
 		r|run)
-			cd out
+			echo "running $(basename $PWD)"
 
+			cd out
 			# convert a path to a class file to a java class annotation
 			# eg. ./foo/bar/Baz.class -> foo.bar.Baz
 			local entry_point=$(find . -name "$MAIN_CLASS.class" -type f \
 				| sed -e 's/^\.\///' -e 's/\//./g' -e 's/\.class//')
 			java "$entry_point"
-
 			cd ..
 			;;
 
