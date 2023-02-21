@@ -11,7 +11,7 @@ if [ -z "$MAIN_PACKAGE" ]; then
 	if [ -f "manifest.mf" ]; then
 		MAIN_PACKAGE=$(cat manifest.mf | grep 'Main-Class:' \
 			| awk '{print $2}' \
-			| sed -E "s/([a-zA-Z\.]*)\.$MAIN_CLASS/\1/g" )
+			| sed -E "s/([a-zA-Z.]*)\.$MAIN_CLASS/\1/g" )
 	else
 		MAIN_PACKAGE="com.company"
 	fi
@@ -45,7 +45,7 @@ get_source_files() {
 		# expample:  if src/Main.java is in package com.company
 		#            then `package_dir` is com/company
 		local package_dir="$(grep "^package " "$source_file" \
-			| sed -E 's/^package (.+);/\1/;s/\./\//g;q')"
+			| sed -E -e 's/^package (.+);/\1/' -e 's/\./\//g')"
 
 		# find corresponding class file for source file
 		local class_file="out/$package_dir/$(echo $source_file \
