@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env sh
 
 if [ -z "$MAIN_CLASS" ]; then
 	if [ -f "manifest.mf" ]; then
