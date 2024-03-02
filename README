@@ -1,0 +1,6 @@
+usage: (b)uild - compile source files
+       (r)un   - run the program
+       (j)ar   - build a JAR file
+       clean   - delete out/* and out.jar
+       init    - create a new project in current dir
+       new     - create a new project in a new dir
